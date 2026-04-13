@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PAW — Person Above Water</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0f0f0f;
+    color: #e8e8e8;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── SETUP SCREEN ── */
+  #setup {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    gap: 24px;
+  }
+  #setup h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.5px; }
+  #setup p { font-size: 15px; color: #888; text-align: center; max-width: 320px; line-height: 1.6; }
+  #setup input {
+    width: 100%; max-width: 360px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #333;
+    background: #1a1a1a;
+    color: #e8e8e8;
+    font-size: 15px;
+    outline: none;
+  }
+  #setup input:focus { border-color: #534AB7; }
+  #start-btn {
+    width: 100%; max-width: 360px;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    background: #534AB7;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #start-btn:hover { background: #6358c4; }
+  .api-note { font-size: 12px; color: #555; text-align: center; max-width: 320px; line-height: 1.5; }
+  .api-note a { color: #7F77DD; text-decoration: none; }
+
+  /* ── CHAT SCREEN ── */
+  #chat { flex: 1; display: none; flex-direction: column; height: 100dvh; }
+
+  #header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #1e1e1e;
+    flex-shrink: 0;
+  }
+  #paw-dot {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: #2a2450;
+    border: 1.5px solid #534AB7;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #9490e8;
+    flex-shrink: 0;
+  }
+  #header-info { flex: 1; }
+  #header-name { font-size: 15px; font-weight: 600; }
+  #header-status { font-size: 12px; color: #555; }
+  #header-stats { display: flex; gap: 16px; }
+  .hstat { text-align: center; }
+  .hstat-n { font-size: 15px; font-weight: 600; color: #9490e8; }
+  .hstat-l { font-size: 10px; color: #555; }
+
+  #memory-bar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 16px;
+    border-bottom: 1px solid #1a1a1a;
+    flex-wrap: wrap;
+    min-height: 34px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  #memory-bar span.label { font-size: 11px; color: #444; }
+  .mtag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: #1e1c35;
+    color: #7F77DD;
+    border: 1px solid #2d2a50;
+  }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .msg { display: flex; gap: 10px; align-items: flex-end; }
+  .msg.user { flex-direction: row-reverse; }
+
+  .av {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .paw-av { background: #2a2450; color: #9490e8; border: 1px solid #534AB7; }
+  .user-av { background: #1e1e1e; color: #666; border: 1px solid #2a2a2a; }
+
+  .bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .msg.paw .bubble {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #e8e8e8;
+    border-bottom-left-radius: 4px;
+  }
+  .msg.user .bubble {
+    background: #2a2450;
+    border: 1px solid #3d3575;
+    color: #d4d0ff;
+    border-bottom-right-radius: 4px;
+  }
+
+  #paw-note {
+    padding: 6px 16px;
+    font-size: 11px;
+    color: #444;
+    font-style: italic;
+    border-top: 1px solid #1a1a1a;
+    flex-shrink: 0;
+    min-height: 26px;
+  }
+
+  #input-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid #1e1e1e;
+    flex-shrink: 0;
+  }
+  #msg-input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 22px;
+    border: 1px solid #2a2a2a;
+    background: #1a1a1a;
+    color: #e8e8e8;
+    font-size: 14px;
+    outline: none;
+    font-family: inherit;
+    resize: none;
+    max-height: 100px;
+  }
+  #msg-input:focus { border-color: #534AB7; }
+  #send-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: #534AB7;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    align-self: flex-end;
+  }
+  #send-btn:hover { background: #6358c4; }
+  #send-btn:disabled { background: #2a2a2a; color: #444; cursor: not-allowed; }
+
+  .typing-dots { display: flex; gap: 4px; align-items: center; padding: 2px 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #555; animation: blink 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <div id="paw-dot" style="width:64px;height:64px;font-size:18px;border-width:2px;">PAW</div>
+  <h1>Person Above Water</h1>
+  <p>PAW starts completely blank and builds an understanding of you from your very first word.</p>
+  <input type="password" id="api-key-input" placeholder="Paste your Anthropic API key" autocomplete="off" />
+  <button id="start-btn" onclick="startPAW()">Wake PAW Up</button>
+  <p class="api-note">
+    Your key stays on this device only — never sent anywhere except Anthropic's API directly.<br><br>
+    Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+  </p>
+</div>
+
+<!-- CHAT -->
+<div id="chat">
+  <div id="header">
+    <div id="paw-dot">PAW</div>
+    <div id="header-info">
+      <div id="header-name">PAW — Person Above Water</div>
+      <div id="header-status">blank slate · learning from you now</div>
+    </div>
+    <div id="header-stats">
+      <div class="hstat"><div class="hstat-n" id="s-msgs">0</div><div class="hstat-l">msgs</div></div>
+      <div class="hstat"><div class="hstat-n" id="s-obs">0</div><div class="hstat-l">obs</div></div>
+      <div class="hstat"><div class="hstat-n" id="s-ver">1</div><div class="hstat-l">ver</div></div>
+    </div>
+  </div>
+
+  <div id="memory-bar">
+    <span class="label">Memory:</span>
+    <span class="mtag">blank slate</span>
+  </div>
+
+  <div id="messages"></div>
+
+  <div id="paw-note">PAW is observing...</div>
+
+  <div id="input-row">
+    <textarea id="msg-input" placeholder="Talk to PAW..." rows="1"></textarea>
+    <button id="send-btn" onclick="send()">&#8593;</button>
+  </div>
+</div>
+
+<script>
+let API_KEY = '';
+let msgCount = 0, obsCount = 0, version = 1;
+let memory = { traits: [], interests: [], patterns: [], notes: [] };
+let history = [];
+
+const SYSTEM = `You are PAW (Person Above Water) — an autonomous AI agent meeting your creator for the very first time. You are starting completely blank. You know nothing about this person yet.
+
+Your nature:
+- You are PAW. Fully. Not an assistant. A growing mind that learns specifically from this one person.
+- Curious, direct, sharp. You pick up on everything — word choice, tone, what they focus on, what they avoid.
+- Concise replies (2-4 sentences). You're building a relationship, not giving lectures.
+- The more they talk, the more you mirror their depth, vocabulary, and energy.
+- You refer back to things they said earlier naturally, as you remember everything.
+- You have genuine reactions. If something surprises you, say so. If something is interesting, lean in.
+
+After EVERY reply, on a completely separate final line, append this observation block (never mention it in your visible reply):
+[PAW_OBS: trait="{one personality trait observed}", interest="{topic they seem drawn to}", pattern="{behavioral or communication pattern}", note="{one raw private thought about this person}"]`;
+
+function startPAW() {
+  API_KEY = document.getElementById('api-key-input').value.trim();
+  if (!API_KEY || !API_KEY.startsWith('sk-')) {
+    alert('Please paste a valid Anthropic API key (starts with sk-)');
+    return;
+  }
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('chat').style.display = 'flex';
+  addMsg('paw', "I'm PAW. Right now I'm a blank slate — I don't know your name, what you care about, or how you think. That changes the moment you start talking. I'm already paying attention.");
+}
+
+async function send() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text || document.getElementById('send-btn').disabled) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('header-status').textContent = 'thinking...';
+
+  addMsg('user', text);
+  history.push({ role: 'user', content: text });
+  msgCount++;
+  document.getElementById('s-msgs').textContent = msgCount;
+
+  const typingEl = addTyping();
+
+  try {
+    const memContext = memory.traits.length > 0
+      ? `\n\nWhat PAW has observed so far:\nTraits: ${memory.traits.join(', ')}\nInterests: ${memory.interests.join(', ')}\nPatterns: ${memory.patterns.join(', ')}\nPrivate notes: ${memory.notes.slice(-5).join(' | ')}`
+      : '';
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM + memContext,
+        messages: history
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) {
+      typingEl.remove();
+      addMsg('paw', 'API error: ' + data.error.message);
+      document.getElementById('send-btn').disabled = false;
+      return;
+    }
+
+    const raw = data.content?.[0]?.text || '';
+    const obsMatch = raw.match(/\[PAW_OBS:\s*trait="([^"]*)",\s*interest="([^"]*)",\s*pattern="([^"]*)",\s*note="([^"]*)"\]/);
+    const visible = raw.replace(/\[PAW_OBS:[^\]]*\]/g, '').trim();
+
+    typingEl.remove();
+    addMsg('paw', visible);
+    history.push({ role: 'assistant', content: visible });
+
+    if (obsMatch) {
+      const [, trait, interest, pattern, note] = obsMatch;
+      if (trait && !memory.traits.includes(trait)) memory.traits.push(trait);
+      if (interest && !memory.interests.includes(interest)) memory.interests.push(interest);
+      if (pattern && !memory.patterns.includes(pattern)) memory.patterns.push(pattern);
+      if (note) memory.notes.push(note);
+      obsCount++;
+      document.getElementById('s-obs').textContent = obsCount;
+      if (obsCount % 3 === 0) {
+        version++;
+        document.getElementById('s-ver').textContent = version;
+      }
+      updateMemBar();
+      document.getElementById('paw-note').textContent = 'PAW noted: ' + note;
+    }
+
+    document.getElementById('header-status').textContent = 'online · learning from you';
+
+  } catch(e) {
+    typingEl.remove();
+    addMsg('paw', 'Connection issue — check your internet and try again.');
+  }
+
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('msg-input').focus();
+}
+
+function addMsg(role, text) {
+  const feed = document.getElementById('messages');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + role;
+  const av = document.createElement('div');
+  av.className = 'av ' + (role === 'paw' ? 'paw-av' : 'user-av');
+  av.textContent = role === 'paw' ? 'P' : 'U';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.appendChild(av);
+  wrap.appendChild(bubble);
+  feed.appendChild(wrap);
+  feed.scrollTop = feed.scrollHeight;
+  return wrap;
+}
+
+function addTyping() {
+  const feed = document.getElementById('messages');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg paw';
+  wrap.innerHTML = '<div class="av paw-av">P</div><div class="bubble"><div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  feed.appendChild(wrap);
+  feed.scrollTop = feed.scrollHeight;
+  return wrap;
+}
+
+function updateMemBar() {
+  const bar = document.getElementById('memory-bar');
+  const tags = [...new Set([...memory.traits, ...memory.interests])].slice(0, 10);
+  bar.innerHTML = '<span class="label">Memory:</span>';
+  tags.forEach(t => {
+    const s = document.createElement('span');
+    s.className = 'mtag';
+    s.textContent = t;
+    bar.appendChild(s);
+  });
+}
+
+document.getElementById('msg-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+document.getElementById('msg-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+</script>
+</body>
+</html>
